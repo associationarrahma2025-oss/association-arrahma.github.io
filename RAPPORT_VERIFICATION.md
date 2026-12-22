@@ -40,3 +40,8 @@
 - Contrôle des 42 correspondances avec les pages du PDF, des 7 répartitions et des 9 liens transversaux par domaine.
 - Téléchargement réel des trois PDF depuis le navigateur d’aperçu : OK. Affichage téléphone vérifié à 320 et 390 px ; aucun débordement horizontal observé sur les vues contrôlées.
 - Recherche FA15 : 1 résultat ; filtres préparation : 6, projet : 36 ; remise à zéro : 42.
+
+## Actualisation du 22 décembre 2026
+- Le rapport ci-dessus décrit l’ancienne version. Le barème annuel familial actuel est de 15 / 25 / 35 €, selon le QF CAF ; les participations aux activités sont distinctes.
+- Projet consolidé de 180 pages, incluant 42 fiches approfondies et leurs évaluations ; 7 secteurs thématiques et 1 transversal. Version communiquée pour information, validation institutionnelle de la version actualisée à confirmer.
+- 42 correspondances PDF révisées ; activités ouvertes inchangées. Le règlement intérieur n’est pas publié.
