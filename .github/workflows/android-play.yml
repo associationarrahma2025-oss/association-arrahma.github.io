@@ -1,0 +1,86 @@
+name: ARRAHMA Android - préparation Google Play
+on:
+  push:
+    branches: [android-play]
+    paths:
+      - 'arrahma-android/**'
+      - '.github/workflows/android-play.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Préparer Android SDK API 36 et logo officiel
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          mkdir -p arrahma-android/app/src/main/res/drawable
+          cp logo-arrahma.png arrahma-android/app/src/main/res/drawable/logo_arrahma.png
+      - name: Compiler un AAB release non signé et un APK pour QA
+        working-directory: arrahma-android
+        run: gradle --no-daemon :app:bundleRelease :app:assembleDebug
+      - name: Contrôler le paquet et le manifeste
+        run: |
+          mkdir -p output
+          cp arrahma-android/app/build/outputs/bundle/release/app-release.aab output/ARRAHMA-1.0.0-release-NON-SIGNE.aab
+          cp arrahma-android/app/build/outputs/apk/debug/app-debug.apk output/ARRAHMA-1.0.0-QA.apk
+          unzip -t output/ARRAHMA-1.0.0-release-NON-SIGNE.aab
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging output/ARRAHMA-1.0.0-QA.apk | tee output/CONTROLES.txt
+          grep -q "targetSdkVersion:'36'" output/CONTROLES.txt
+          grep -q "package: name='fr.arrahma.application' versionCode='3' versionName='1.0.0'" output/CONTROLES.txt
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose output/ARRAHMA-1.0.0-QA.apk
+          sha256sum output/* > output/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARRAHMA-1.0.0-Preparation-PlayStore
+          path: |
+            output/ARRAHMA-1.0.0-release-NON-SIGNE.aab
+            output/ARRAHMA-1.0.0-QA.apk
+            output/CONTROLES.txt
+            output/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+  emulator:
+    needs: bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARRAHMA-1.0.0-Preparation-PlayStore
+          path: output
+      - name: Tester sur Android 16
+        run: |
+          set -euxo pipefail
+          sdkmanager "emulator" "platform-tools" "system-images;android-36;google_apis;x86_64"
+          echo no | avdmanager create avd --name arrahma-play --package "system-images;android-36;google_apis;x86_64" --force
+          ACCEL=off
+          if [[ -r /dev/kvm && -w /dev/kvm ]]; then ACCEL=on; fi
+          "$ANDROID_HOME/emulator/emulator" -avd arrahma-play -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -accel "$ACCEL" >/tmp/arrahma-emulator.log 2>&1 &
+          EMULATOR_PID=$!
+          trap 'kill "$EMULATOR_PID" || true; tail -60 /tmp/arrahma-emulator.log' EXIT
+          timeout 300 adb wait-for-device
+          for i in $(seq 1 100); do
+            if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb install -r output/ARRAHMA-1.0.0-QA.apk
+          adb shell pm path fr.arrahma.application
+          adb logcat -c
+          adb shell am start -W -n fr.arrahma.application/.MainActivity
+          sleep 5
+          adb shell pidof fr.arrahma.application
+          adb logcat -d -s AndroidRuntime:E > /tmp/arrahma-crashes.txt
+          cat /tmp/arrahma-crashes.txt
+          ! grep -q 'FATAL EXCEPTION' /tmp/arrahma-crashes.txt
