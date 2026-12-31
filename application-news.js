@@ -52,7 +52,8 @@
     return [...doc.querySelectorAll(path==='actualites.html'?'main article.news-card':'main .news-section article.news-card')].map(card => {
       const title=clean(card.querySelector('h2,h3')?.textContent);
       const paragraphs=[...card.querySelectorAll('p')].map(p=>clean(p.textContent)).filter(t=>t.length>70);
-      const link=valid(card.getAttribute('data-news-link')||card.querySelector('a[href]')?.getAttribute('href')||path);
+      const explicit=card.getAttribute('data-news-link');
+      const link=valid(explicit||card.querySelector('a[href]')?.getAttribute('href')||path);
       const image=card.querySelector('img[src]');
       return { title, description:paragraphs[0]||'', category:clean(card.querySelector('.pill')?.textContent)||'Actualités',link:link||valid(path),picture:image?valid(image.getAttribute('src')):null, alt:clean(image?.getAttribute('alt')),kind:'news' };
     }).filter(s=>s.title&&s.link);
@@ -70,12 +71,13 @@
     news.querySelector('.picture')?.remove();news.classList.toggle('hasimg',Boolean(s.picture));
     if(s.picture){const img=document.createElement('img');img.className='picture';img.src=s.picture;img.alt=s.alt||'Illustration ARRAHMA';img.addEventListener('error',()=>{img.remove();news.classList.remove('hasimg');});news.prepend(img);}
     el('category').textContent=s.category;el('news-title').textContent=s.title;el('news-desc').textContent=s.description;
-    el('news-link').href=s.link;el('news-link').textContent=s.kind==='action'?'Voir la fiche action →':'Découvrir →';el('count').textContent=(index+1)+' / '+slides.length;
+    el('news-link').href=s.link;el('news-link').textContent=s.kind==='action'?'Voir la fiche action →':'Lire l’article →';el('news-link').setAttribute('aria-label',(s.kind==='action'?'Voir la fiche action : ':'Lire l’article : ')+s.title);el('count').textContent=(index+1)+' / '+slides.length;
     controls.forEach(b=>b.disabled=slides.length<2);
   }
-  function setPause(value){paused=value;el('pause').textContent=paused?'Reprendre':'Pause';el('pause').setAttribute('aria-label',paused?'Reprendre le défilement':'Mettre en pause le défilement');clearInterval(timer);if(!paused&&slides.length>1&&!document.hidden)timer=setInterval(()=>step(1),6500);}
+  function setPause(value){paused=value;el('pause').textContent=paused?'Reprendre':'Pause';el('pause').setAttribute('aria-label',paused?'Reprendre le défilement':'Mettre en pause le défilement');clearInterval(timer);if(!paused&&slides.length>1&&!document.hidden&&!news.matches(':hover')&&!news.contains(document.activeElement))timer=setInterval(()=>step(1),6500);}
   function step(n){if(slides.length){index=(index+n+slides.length)%slides.length;render();}}
   el('prev').onclick=()=>{step(-1);setPause(paused);};el('next').onclick=()=>{step(1);setPause(paused);};el('pause').onclick=()=>setPause(!paused);
+  news.addEventListener('mouseenter',()=>clearInterval(timer));news.addEventListener('mouseleave',()=>setPause(paused));news.addEventListener('focusin',()=>clearInterval(timer));news.addEventListener('focusout',()=>setTimeout(()=>setPause(paused),0));
   controls.forEach(b=>b.disabled=true);
   async function refresh(){
     if(inFlight)return;inFlight=true;
