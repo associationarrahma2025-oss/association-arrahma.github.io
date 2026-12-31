@@ -11,19 +11,71 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
-      - name: Installer SDK
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Préparer Android SDK et logo officiel
         run: |
           if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" || ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]]; then
             sdkmanager "platforms;android-35" "build-tools;35.0.0"
           fi
-      - name: Construire et verifier
-        run: bash arrahma-android/build-test.sh
+          mkdir -p arrahma-android/app/src/main/res/drawable
+          cp logo-arrahma.png arrahma-android/app/src/main/res/drawable/logo_arrahma.png
+      - name: Compilation Android Gradle
+        working-directory: arrahma-android
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verifier APK standard
+        run: |
+          mkdir -p output
+          cp arrahma-android/app/build/outputs/apk/debug/app-debug.apk output/ARRAHMA-test-v0.1.1.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs output/ARRAHMA-test-v0.1.1.apk
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 output/ARRAHMA-test-v0.1.1.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging output/ARRAHMA-test-v0.1.1.apk
+          sha256sum output/ARRAHMA-test-v0.1.1.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: ARRAHMA-Android-test
-          path: arrahma-android/build/ARRAHMA-test.apk
+          name: ARRAHMA-Android-v0.1.1
+          path: output/ARRAHMA-test-v0.1.1.apk
           if-no-files-found: error
           retention-days: 30
+  android-install:
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARRAHMA-Android-v0.1.1
+          path: output
+      - name: Test installation Android API 35
+        run: |
+          set -euxo pipefail
+          sdkmanager "emulator" "platform-tools" "system-images;android-35;google_apis;x86_64"
+          echo no | avdmanager create avd --name arrahma-test --package "system-images;android-35;google_apis;x86_64" --force
+          ACCEL=off
+          if [[ -r /dev/kvm && -w /dev/kvm ]]; then ACCEL=on; fi
+          "$ANDROID_HOME/emulator/emulator" -avd arrahma-test -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -accel "$ACCEL" >/tmp/arrahma-emulator.log 2>&1 &
+          EMULATOR_PID=$!
+          trap 'kill "$EMULATOR_PID" || true; tail -60 /tmp/arrahma-emulator.log' EXIT
+          timeout 300 adb wait-for-device
+          for i in $(seq 1 100); do
+            if [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; then break; fi
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1
+          adb install -r output/ARRAHMA-test-v0.1.1.apk
+          adb shell pm path fr.arrahma.application
+          adb logcat -c
+          adb shell am start -W -n fr.arrahma.application/.MainActivity
+          sleep 5
+          adb shell pidof fr.arrahma.application
+          adb logcat -d -s AndroidRuntime:E > /tmp/arrahma-crashes.txt
+          cat /tmp/arrahma-crashes.txt
+          ! grep -q 'FATAL EXCEPTION' /tmp/arrahma-crashes.txt
