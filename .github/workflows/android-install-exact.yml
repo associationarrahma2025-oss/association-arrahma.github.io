@@ -1,0 +1,63 @@
+name: ARRAHMA - Vérifier installation APK v0.1.1
+on:
+  push:
+    branches: [android-v1]
+    paths:
+      - '.github/workflows/android-install-exact.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARRAHMA-Android-v0.1.1
+          run-id: 52924612538
+          github-token: ${{ github.token }}
+          path: output
+      - name: Tester exactement le paquet remis
+        run: |
+          set -euxo pipefail
+          echo "a97e74e7c261924fa1fc4cd41b6de301c13832944e64589c7285f002b1d92dd9  output/ARRAHMA-test-v0.1.1.apk" | sha256sum -c
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [[ -z "$SDKMANAGER" ]]; then
+            curl -fsSLo /tmp/android-cli.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            unzip -q /tmp/android-cli.zip -d /tmp/android-cli
+            mv /tmp/android-cli/cmdline-tools "$ANDROID_HOME/cmdline-tools/arrahma-test"
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/arrahma-test/bin/sdkmanager"
+          fi
+          export PATH="$(dirname "$SDKMANAGER"):$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --list_installed
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "emulator" "platform-tools" "system-images;android-35;google_apis;x86_64"
+          echo no | avdmanager create avd --name arrahma-test --package "system-images;android-35;google_apis;x86_64" --force
+          ACCEL=off
+          if [[ -r /dev/kvm && -w /dev/kvm ]]; then ACCEL=on; fi
+          "$ANDROID_HOME/emulator/emulator" -avd arrahma-test -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -accel "$ACCEL" >/tmp/arrahma-emulator.log 2>&1 &
+          EMULATOR_PID=$!
+          trap 'kill "$EMULATOR_PID" || true; tail -60 /tmp/arrahma-emulator.log' EXIT
+          timeout 300 adb wait-for-device
+          for i in $(seq 1 100); do
+            if [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; then break; fi
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1
+          adb install -r output/ARRAHMA-test-v0.1.1.apk
+          adb shell pm path fr.arrahma.application
+          adb logcat -c
+          adb shell am start -W -n fr.arrahma.application/.MainActivity
+          sleep 5
+          adb shell pidof fr.arrahma.application
+          adb logcat -d -s AndroidRuntime:E > /tmp/arrahma-crashes.txt
+          cat /tmp/arrahma-crashes.txt
+          ! grep -q 'FATAL EXCEPTION' /tmp/arrahma-crashes.txt
