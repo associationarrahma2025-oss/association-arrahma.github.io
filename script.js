@@ -165,7 +165,7 @@ document.addEventListener('DOMContentLoaded', () => {
 (() => {
   if (!document.querySelector('[data-activities-list]')) return;
   const script = document.createElement('script');
-  script.src = new URL('activities.js?v=f2a51f0758', document.currentScript.src).href;
+  script.src = new URL('activities.js?v=20261231fileattente', document.currentScript.src).href;
   document.head.appendChild(script);
 })();
 
