@@ -1,0 +1,27 @@
+name: ARRAHMA Android - APK de test
+on:
+  push:
+    branches: [android-v1]
+    paths:
+      - 'arrahma-android/**'
+      - '.github/workflows/android-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer SDK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Construire et verifier
+        run: bash arrahma-android/build-test.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARRAHMA-Android-test
+          path: arrahma-android/build/ARRAHMA-test.apk
+          if-no-files-found: error
+          retention-days: 30
