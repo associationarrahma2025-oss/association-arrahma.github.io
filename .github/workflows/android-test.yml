@@ -16,7 +16,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Installer SDK
         run: |
-          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" || ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]]; then\n            sdkmanager "platforms;android-35" "build-tools;35.0.0"\n          fi
+          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" || ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]]; then
+            sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          fi
       - name: Construire et verifier
         run: bash arrahma-android/build-test.sh
       - uses: actions/upload-artifact@v4
