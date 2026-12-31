@@ -22,8 +22,29 @@
     FA33:['assets/images/bienvenue-chez-vous.webp','Montage des activités ARRAHMA']
   };
   let slides=[], index=0, paused=matchMedia('(prefers-reduced-motion: reduce)').matches, timer=null, inFlight=false;
+
+  // Source unique : le bloc public de la page d’accueil. Aucun HTML distant injecté.
+  const syncGreeting = doc => {
+    const panel=el('app-voeux');
+    if(!panel)return;
+    const greeting=doc.getElementById('voeux-2027');
+    const picture=greeting?.querySelector('img.voeux-illustration[src]');
+    const src=picture?valid(picture.getAttribute('src')):null;
+    const title=clean(greeting?.querySelector('h2')?.textContent);
+    const message=clean(greeting?.querySelector('.voeux-message')?.textContent);
+    const signature=clean(greeting?.querySelector('.voeux-signature')?.textContent);
+    if(!src||!title||!message||!signature){panel.hidden=true;return;}
+    const photo=el('app-voeux-image');
+    if(photo.src!==src)photo.src=src;
+    photo.alt=clean(picture.getAttribute('alt'))||'Carte de vœux ARRAHMA';
+    el('app-voeux-title').textContent=title;
+    el('app-voeux-message').textContent=message;
+    el('app-voeux-signature').textContent=signature;
+    panel.hidden=false;
+  };
   const readCards = (html,path) => {
     const doc = new DOMParser().parseFromString(html,'text/html');
+    if(path==='index.html')syncGreeting(doc);
     return [...doc.querySelectorAll(path==='actualites.html'?'main article.news-card':'main .news-section article.news-card')].map(card => {
       const title=clean(card.querySelector('h2,h3')?.textContent);
       const paragraphs=[...card.querySelectorAll('p')].map(p=>clean(p.textContent)).filter(t=>t.length>70);
