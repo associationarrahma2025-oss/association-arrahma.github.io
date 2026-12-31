@@ -40,6 +40,10 @@
     el('app-voeux-title').textContent=title;
     el('app-voeux-message').textContent=message;
     el('app-voeux-signature').textContent=signature;
+    const link=el('app-voeux-link');
+    const articleHref=greeting.querySelector('.voeux-article-link[href]')?.getAttribute('href');
+    const articleUrl=articleHref?valid(articleHref):null;
+    if(link){link.hidden=!articleUrl;if(articleUrl){link.href=articleUrl;}else{link.removeAttribute('href');}}
     panel.hidden=false;
   };
   const readCards = (html,path) => {
@@ -48,7 +52,7 @@
     return [...doc.querySelectorAll(path==='actualites.html'?'main article.news-card':'main .news-section article.news-card')].map(card => {
       const title=clean(card.querySelector('h2,h3')?.textContent);
       const paragraphs=[...card.querySelectorAll('p')].map(p=>clean(p.textContent)).filter(t=>t.length>70);
-      const link=valid(card.querySelector('a[href]')?.getAttribute('href')||path);
+      const link=valid(card.getAttribute('data-news-link')||card.querySelector('a[href]')?.getAttribute('href')||path);
       const image=card.querySelector('img[src]');
       return { title, description:paragraphs[0]||'', category:clean(card.querySelector('.pill')?.textContent)||'Actualités',link:link||valid(path),picture:image?valid(image.getAttribute('src')):null, alt:clean(image?.getAttribute('alt')),kind:'news' };
     }).filter(s=>s.title&&s.link);
