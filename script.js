@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
     img.decoding = 'async';
     img.width = 300;
     img.height = 300;
-    img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data=' + encodeURIComponent(tiktokUrl);
+    img.src = new URL('assets/reseaux/tiktok.png', document.baseURI).href;
     anchor.appendChild(img);
     const name = document.createElement('strong');
     name.textContent = 'TikTok';
@@ -165,7 +165,7 @@ document.addEventListener('DOMContentLoaded', () => {
 (() => {
   if (!document.querySelector('[data-activities-list]')) return;
   const script = document.createElement('script');
-  script.src = new URL('activities.js?v=676b45c1b4', document.currentScript.src).href;
+  script.src = new URL('activities.js?v=f2a51f0758', document.currentScript.src).href;
   document.head.appendChild(script);
 })();
 
