@@ -10,13 +10,13 @@ permissions:
   contents: read
 jobs:
   apk:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - name: Installer SDK
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" || ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]]; then\n            sdkmanager "platforms;android-35" "build-tools;35.0.0"\n          fi
       - name: Construire et verifier
         run: bash arrahma-android/build-test.sh
       - uses: actions/upload-artifact@v4
