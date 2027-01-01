@@ -25,26 +25,24 @@
 
   // Source unique : le bloc public de la page d’accueil. Aucun HTML distant injecté.
   const syncGreeting = doc => {
-    const panel=el('app-voeux');
-    if(!panel)return;
-    const greeting=doc.getElementById('voeux-2027');
-    const picture=greeting?.querySelector('img.voeux-illustration[src]');
-    const src=picture?valid(picture.getAttribute('src')):null;
-    const title=clean(greeting?.querySelector('h2')?.textContent);
-    const message=clean(greeting?.querySelector('.voeux-message')?.textContent);
-    const signature=clean(greeting?.querySelector('.voeux-signature')?.textContent);
-    if(!src||!title||!message||!signature){panel.hidden=true;return;}
-    const photo=el('app-voeux-image');
-    if(photo.src!==src)photo.src=src;
-    photo.alt=clean(picture.getAttribute('alt'))||'Carte de vœux ARRAHMA';
-    el('app-voeux-title').textContent=title;
-    el('app-voeux-message').textContent=message;
-    el('app-voeux-signature').textContent=signature;
-    const link=el('app-voeux-link');
-    const articleHref=greeting.querySelector('.voeux-article-link[href]')?.getAttribute('href');
-    const articleUrl=articleHref?valid(articleHref):null;
-    if(link){link.hidden=!articleUrl;if(articleUrl){link.href=articleUrl;}else{link.removeAttribute('href');}}
-    panel.hidden=false;
+    const panel=el('app-voeux'); if(!panel)return;
+    const sections=['il-etait-une-fois','voeux-2027'];
+    const fragment=document.createDocumentFragment();
+    for(const id of sections){
+      const source=doc.getElementById(id); if(!source)continue;
+      const title=clean(source.querySelector('h2')?.textContent);if(!title)continue;
+      const article=document.createElement('article');article.style.marginBottom='24px';
+      const h=document.createElement('h2');h.textContent=title;article.append(h);
+      const media=source.querySelector('video source[src],video[src]');
+      const url=media?valid(media.getAttribute('src')):null;
+      if(url){const v=document.createElement('video');v.src=url;v.controls=true;v.playsInline=true;v.preload='metadata';v.style.cssText='display:block;width:100%;max-width:420px;max-height:70vh;margin:16px auto;border-radius:12px;background:#111';article.append(v);}
+      for(const p of source.querySelectorAll('p')){const t=clean(p.textContent);if(t){const n=document.createElement('p');n.textContent=t;article.append(n);}}
+      fragment.append(article);
+    }
+    if(!fragment.childNodes.length)return;
+    const key=sections.map(id=>doc.getElementById(id)?.innerHTML||'').join('|');
+    if(panel.dataset.contentKey===key)return;
+    panel.replaceChildren(fragment);panel.dataset.contentKey=key;panel.removeAttribute('aria-labelledby');panel.hidden=false;
   };
   const readCards = (html,path) => {
     const doc = new DOMParser().parseFromString(html,'text/html');
