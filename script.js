@@ -175,8 +175,8 @@ document.addEventListener('DOMContentLoaded', () => {
   function initTranslation() {
     if (document.querySelector('.gtranslate_wrapper') || window.gtranslateSettings) return;
     // Ne jamais charger le service externe sur les formulaires ou espaces sensibles.
-    if (document.querySelector('form, input, textarea, [contenteditable], [data-private]')) return;
-    if (/(admin|gestion|inscription|paiement|don\.html|contact\.html|newsletter|connexion|private|prive)/i.test(location.pathname)) return;
+    if (document.querySelector('[data-private], input:not([type="search"]), textarea, [contenteditable]')) return;
+    if (/(admin|gestion|inscription|paiement|connexion|private|prive)/i.test(location.pathname)) return;
     const main = document.querySelector('main');
     if (!main) return;
     const wrapper = document.createElement('div');
