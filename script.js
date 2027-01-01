@@ -169,3 +169,28 @@ document.addEventListener('DOMContentLoaded', () => {
   document.head.appendChild(script);
 })();
 
+
+/* ARRAHMA — traduction des contenus publics, module commun. */
+(() => {
+  function initTranslation() {
+    if (document.querySelector('.gtranslate_wrapper') || window.gtranslateSettings) return;
+    // Ne jamais charger le service externe sur les formulaires ou espaces sensibles.
+    if (document.querySelector('form, input, textarea, [contenteditable], [data-private]')) return;
+    if (/(admin|gestion|inscription|paiement|don\.html|contact\.html|newsletter|connexion|private|prive)/i.test(location.pathname)) return;
+    const main = document.querySelector('main');
+    if (!main) return;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'gtranslate_wrapper notranslate';
+    wrapper.setAttribute('translate', 'no');
+    wrapper.setAttribute('aria-label', 'Choisir la langue');
+    wrapper.style.cssText = 'max-width:1080px;margin:12px auto;padding:8px 16px;text-align:right';
+    main.prepend(wrapper);
+    window.gtranslateSettings = {default_language:'fr',native_language_names:true,detect_browser_language:true,wrapper_selector:'.gtranslate_wrapper',select_language_label:'🌐 Langue',languages:['fr','ar','en','es','it']};
+    const widget = document.createElement('script');
+    widget.src = 'https://cdn.gtranslate.net/widgets/latest/dropdown.js';
+    widget.async = true;
+    document.head.appendChild(widget);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initTranslation, {once:true});
+  else initTranslation();
+})();
