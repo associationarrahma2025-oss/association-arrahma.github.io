@@ -44,9 +44,34 @@
     if(panel.dataset.contentKey===key)return;
     panel.replaceChildren(fragment);panel.dataset.contentKey=key;panel.removeAttribute('aria-labelledby');panel.hidden=false;
   };
+  // Configuration publique unique, avec conservation de l'accueil existant si indisponible.
+  function syncHome(doc) {
+    try {
+      const cfg=JSON.parse(doc.getElementById('arrahma-app-config')?.textContent||'null');
+      if(!cfg)return;
+      const banner=document.querySelector('.hero img'), caption=document.querySelector('.hero-caption');
+      const image=valid(cfg.banner?.image);
+      if(banner&&image&&banner.src!==image)banner.src=image;
+      if(caption&&clean(cfg.banner?.caption))caption.textContent=clean(cfg.banner.caption);
+      const tiles=document.querySelector('.tiles');
+      if(!tiles||!Array.isArray(cfg.tiles)||!cfg.tiles.length)return;
+      const fragment=document.createDocumentFragment();
+      for(const item of cfg.tiles){
+        const href=valid(item.href)||(item.href==='https://arrahma-inscriptions.bluegrain32.chatgpt.site/'?item.href:null);
+        if(!href||!clean(item.title))return;
+        const a=document.createElement('a');a.className='tile';a.href=href;
+        const symbol=document.createElement('span');symbol.className='symbol';symbol.setAttribute('aria-hidden','true');symbol.textContent=clean(item.symbol);
+        const title=document.createElement('strong');title.textContent=clean(item.title);
+        const desc=document.createElement('small');desc.textContent=clean(item.description);
+        a.append(symbol,title,desc);fragment.append(a);
+      }
+      const key=JSON.stringify(cfg.tiles);
+      if(tiles.dataset.configKey!==key){tiles.replaceChildren(fragment);tiles.dataset.configKey=key;}
+    }catch(_){/* Conserver l'accueil local en cas d'erreur. */}
+  }
   const readCards = (html,path) => {
     const doc = new DOMParser().parseFromString(html,'text/html');
-    if(path==='index.html')syncGreeting(doc);
+    if(path==='index.html'){syncHome(doc);syncGreeting(doc);}
     return [...doc.querySelectorAll(path==='actualites.html'?'main article.news-card':'main .news-section article.news-card')].map(card => {
       const title=clean(card.querySelector('h2,h3')?.textContent);
       const paragraphs=[...card.querySelectorAll('p')].map(p=>clean(p.textContent)).filter(t=>t.length>70);
