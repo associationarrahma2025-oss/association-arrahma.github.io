@@ -133,6 +133,12 @@
       if (configuration && trackingAllowed()) showTotal(configuration, value);
     });
 
+    document.addEventListener('arrahma-pensons', e => {
+      const {id,kind}=e.detail||{};
+      if (!trackingAllowed() || !/^(0[1-9]|1[0-2])$/.test(id) || !['reaction','participation','partage'].includes(kind)) return;
+      const hit={path:'pensons-'+kind+'-'+id,title:'Pensons ensemble · '+kind+' · '+id,event:true,no_session:true};
+      if(providerReady) sendEvent(hit); else if(events.length<8) events.push(hit);
+    });
     try {
       const response = await fetch(new URL('analytics-config.json', moduleURL), { credentials: 'omit' });
       if (!response.ok) return;
