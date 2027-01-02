@@ -35,7 +35,7 @@
       const h=document.createElement('h2');h.textContent=title;article.append(h);
       const media=source.querySelector('video source[src],video[src]');
       const url=media?valid(media.getAttribute('src')):null;
-      if(url){const v=document.createElement('video');v.src=url;v.controls=true;v.playsInline=true;v.preload='metadata';v.style.cssText='display:block;width:100%;max-width:420px;max-height:70vh;margin:16px auto;border-radius:12px;background:#111';article.append(v);}
+      if(url){const v=document.createElement('video');v.src=url;v.controls=true;v.playsInline=true;v.preload='metadata';v.poster=valid(source.querySelector('video')?.getAttribute('poster')|| (id==='voeux-2027'?'assets/documents/affiche-projet-ARRAHMA-2027.webp':'assets/images/bienvenue-chez-vous.webp'));v.setAttribute('aria-label',title);v.style.cssText='display:block;width:100%;max-width:420px;max-height:70vh;margin:16px auto;border-radius:12px;background:#111';article.append(v);}
       for(const p of source.querySelectorAll('p')){const t=clean(p.textContent);if(t){const n=document.createElement('p');n.textContent=t;article.append(n);}}
       fragment.append(article);
     }
