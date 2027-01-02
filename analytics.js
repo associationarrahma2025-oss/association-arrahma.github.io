@@ -117,7 +117,9 @@
     inner.append(counter, access);
     bar.appendChild(inner);
     const footer = document.querySelector('.site-footer');
-    if (footer) footer.insertAdjacentElement('beforebegin', bar);
+    const appAnchor = document.querySelector('.app-statistics-anchor');
+    if (appAnchor) appAnchor.replaceWith(bar);
+    else if (footer) footer.insertAdjacentElement('beforebegin', bar);
     else document.body.appendChild(bar);
 
     updateChoice();
