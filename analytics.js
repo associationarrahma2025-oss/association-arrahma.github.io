@@ -50,7 +50,7 @@
     window.goatcounter = {
       path: () => trackingAllowed() ? location.pathname : null,
       // Aucun paramètre, fragment ou chemin de provenance potentiellement personnel.
-      referrer: (() => { const source = new URLSearchParams(location.search).get('source'); const social = {facebook:'Facebook',instagram:'Instagram',snapchat:'Snapchat',linkedin:'LinkedIn'}; if (Object.hasOwn(social, source)) return 'Réseau social · ' + social[source]; try { return document.referrer ? new URL(document.referrer).origin : ''; } catch (_) { return ''; } })(),
+      referrer: (() => { const source = new URLSearchParams(location.search).get('source'); const social = {facebook:'Facebook',instagram:'Instagram',snapchat:'Snapchat',linkedin:'LinkedIn',tiktok:'TikTok'}; if (Object.hasOwn(social, source)) return 'Réseau social · ' + social[source]; try { return document.referrer ? new URL(document.referrer).origin : ''; } catch (_) { return ''; } })(),
       no_events: true,
       no_onload: true,
       // Réévalué aussi après une désactivation sur la page courante.
@@ -113,7 +113,7 @@
     counter.appendChild(value);
     const access = document.createElement('a');
     access.href = 'statistiques.html';
-    access.textContent = 'Espace équipe · Statistiques';
+    access.textContent = 'Espace équipe · Observatoire';
     inner.append(counter, access);
     bar.appendChild(inner);
     const footer = document.querySelector('.site-footer');
